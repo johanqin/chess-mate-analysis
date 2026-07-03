@@ -125,9 +125,18 @@
 </p>
 <div style="margin-top: 60px; padding-top: 40px; border-top: 1px solid #333;">
     <h2>Where Do YOU Get Checkmated?</h2>
-    <p class="subtitle">Enter your Lichess username to see your own checkmate history</p>
+    <p class="subtitle">Enter your username to see your own checkmate history</p>
 
-    <input type="text" id="lichessUsername" placeholder="Lichess username" style="font-size: 16px; padding: 8px; margin: 10px;">
+    <div style="margin-bottom: 10px;">
+        <label style="margin-right: 15px; cursor: pointer;">
+            <input type="radio" name="platform" value="lichess" checked> Lichess
+        </label>
+        <label style="cursor: pointer;">
+            <input type="radio" name="platform" value="chesscom"> Chess.com
+        </label>
+    </div>
+
+    <input type="text" id="lichessUsername" placeholder="Username" style="font-size: 16px; padding: 8px; margin: 10px;">
     <button id="lookupBtn" style="font-size: 16px; padding: 8px 16px; margin: 10px; cursor: pointer;">Analyze My Games</button>
 
     <p id="personalStatus" style="color: #aaa; font-size: 14px;"></p>
@@ -155,6 +164,13 @@
         </div>
     </div>
     <p style="text-align: center; font-size: 12px; color: #666; margin-top: 12px;" id="personalCaption"></p>
+    <div id="personalBadges" style="margin-top: 20px;"></div>
+ 
+    <div id="personalShare" style="display: none; margin-top: 20px;">
+        <button id="shareBtn" onclick="copyShareText()" style="font-size: 15px; padding: 10px 20px; cursor: pointer; background: #2a2a2a; color: white; border: 1px solid #555; border-radius: 6px;">
+            📋 Copy Shareable Result
+        </button>
+    </div>
 </div>
     <script src="/static/script.js?v=4"></script>
     <div style="text-align: center; color: #666; font-size: 12px; padding: 20px; margin-top: 20px;">

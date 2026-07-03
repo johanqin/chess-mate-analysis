@@ -116,25 +116,33 @@ async function loadPersonalAnalysis() {
     const statusEl = document.getElementById("personalStatus");
     const containerEl = document.getElementById("personalBoardsContainer");
     const captionEl = document.getElementById("personalCaption");
-
+    const badgesEl = document.getElementById("personalBadges");
+    const shareEl = document.getElementById("personalShare");
+ 
     if (!username) {
         statusEl.textContent = "Please enter a username.";
         containerEl.style.display = "none";
+        badgesEl.innerHTML = "";
+        shareEl.style.display = "none";
         return;
     }
-
-    statusEl.textContent = "Fetching your games from Lichess... this may take a moment.";
+ 
+    const platform = document.querySelector('input[name="platform"]:checked').value;
+    const platformLabel = platform === "chesscom" ? "Chess.com" : "Lichess";
+    statusEl.textContent = `Fetching your games from ${platformLabel}... this may take a moment.`;
     containerEl.style.display = "none";
     captionEl.textContent = "";
-
+    badgesEl.innerHTML = "";
+    shareEl.style.display = "none";
+ 
     let response;
     try {
-        response = await fetch(`/api/personal-analysis/${encodeURIComponent(username)}`);
+        response = await fetch(`/api/personal-analysis/${encodeURIComponent(username)}?platform=${platform}`);
     } catch (err) {
         statusEl.textContent = "Something went wrong reaching the server. Try again.";
         return;
     }
-
+ 
     if (!response.ok) {
         if (response.status === 404) {
             statusEl.textContent = `Couldn't find a Lichess user named "${username}".`;
@@ -143,22 +151,78 @@ async function loadPersonalAnalysis() {
         }
         return;
     }
-
+ 
     const data = await response.json();
-
+ 
     if (data.total_games === 0) {
         statusEl.textContent = `No checkmate losses found for "${username}" in their recent games. Lucky you!`;
         return;
     }
-
+ 
     statusEl.textContent = "";
     containerEl.style.display = "flex";
-    captionEl.textContent = `${data.total_games} checkmate loss${data.total_games === 1 ? "" : "es"} found in your last ${data.total_games_checked} games. Numbers show raw counts, not percentages.`;    
-    
+    captionEl.textContent = `${data.total_games} checkmate loss${data.total_games === 1 ? "" : "es"} found in your last ${data.total_games_checked} games. Numbers show raw counts, not percentages.`;
+ 
     drawBoard("personalWhiteBoard", data.white, false, true);
     drawBoard("personalBlackBoard", data.black, true, true);
     drawLabels("personalWhiteRankLabels", "personalWhiteFileLabels", false);
     drawLabels("personalBlackRankLabels", "personalBlackFileLabels", true);
+ 
+    // Render badges
+    if (data.badges && data.badges.length > 0) {
+        badgesEl.innerHTML = data.badges.map(badge => `
+            <div style="display: inline-block; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; padding: 10px 16px; margin: 6px; text-align: left; max-width: 260px;">
+                <div style="font-size: 15px; font-weight: bold;">${badge.emoji} ${badge.name}</div>
+                <div style="font-size: 12px; color: #aaa; margin-top: 4px;">${badge.description}</div>
+            </div>
+        `).join("");
+    }
+ 
+    // Show share button
+    if (data.share_text) {
+        shareEl.style.display = "block";
+        shareEl.dataset.shareText = data.share_text;
+    }
+}
+ 
+function copyShareText() {
+    const shareEl = document.getElementById("personalShare");
+    const text = shareEl.dataset.shareText;
+    if (!text) return;
+ 
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById("shareBtn");
+        const originalText = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = originalText; }, 2000);
+    });
+}
+ 
+function copyShareText() {
+    const shareEl = document.getElementById("personalShare");
+    const text = shareEl.dataset.shareText;
+    if (!text) return;
+ 
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById("shareBtn");
+        const originalText = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = originalText; }, 2000);
+    });
+}
+
+
+function copyShareText() {
+    const shareEl = document.getElementById("personalShare");
+    const text = shareEl.dataset.shareText;
+    if (!text) return;
+ 
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById("shareBtn");
+        const originalText = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = originalText; }, 2000);
+    });
 }
 
 
@@ -177,5 +241,11 @@ document.getElementById("speedSelect").addEventListener("change", () => {
 });
 
 document.getElementById("lookupBtn").addEventListener("click", loadPersonalAnalysis);
+
+document.getElementById("lichessUsername").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+        loadPersonalAnalysis();
+    }
+});
 
 loadOpenings();
