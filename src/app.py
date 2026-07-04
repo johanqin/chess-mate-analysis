@@ -2,10 +2,11 @@ import json
 import os
 import time
 import requests
+from badges import determine_badges, determine_delivered_badges, generate_share_text
+from chesscom_fetch import fetch_user_games_chesscom
 from flask import Flask, jsonify, render_template, request
 from lichess_fetch import fetch_user_games, aggregate_personal_mate_squares, aggregate_delivered_mate_squares
-from chesscom_fetch import fetch_user_games_chesscom
-from badges import determine_badges, determine_delivered_badges, generate_share_text
+from rarity_tracker import record_lookup
 
 # Simple in-memory cache: {username_lowercase: (timestamp, result_dict)}
 # Avoids re-fetching from Lichess every time the same user is looked up.
@@ -87,6 +88,12 @@ def personal_analysis(username):
  
         delivered_result = aggregate_delivered_mate_squares(delivered_games)
         delivered_badges = determine_delivered_badges(delivered_games)
+
+        all_badge_names = [b["name"] for b in badges] + [b["name"] for b in delivered_badges]
+        try:
+            record_lookup(all_badge_names)
+        except Exception as e:
+            print(f"Rarity tracking failed (non-fatal): {e}")
  
         all_squares = {**result["white"], **result["black"]}
         top_square = max(all_squares, key=all_squares.get) if all_squares else None
