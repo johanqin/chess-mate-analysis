@@ -21,11 +21,11 @@ def determine_badges(parsed_games, total_games_checked):
     badges = []
 
     corner_mates = sum(c for sq, c in square_counts.items() if sq in CORNERS)
-    if corner_mates > 0:
+    if corner_mates >= 5:
         badges.append({
             "name": "Corner Case",
             "emoji": "📐",
-            "description": f"Mated in a corner {corner_mates} time{'s' if corner_mates != 1 else ''}. Nowhere to run, nowhere to hide."
+            "description": f"Mated in a corner {corner_mates} times. Nowhere to run, nowhere to hide."
         })
 
     top_square, top_count = square_counts.most_common(1)[0]
@@ -43,13 +43,31 @@ def determine_badges(parsed_games, total_games_checked):
             "description": f"Mated across {len(square_counts)} different squares. Delightfully unpredictable — nobody knows where you're headed, including you."
         })
 
-    uncastled_mates = sum(c for sq, c in square_counts.items() if sq in UNCASTLED_KING_SQUARES)
-    castled_mates = sum(c for sq, c in square_counts.items() if sq in CASTLED_SQUARES)
-    if uncastled_mates > castled_mates and uncastled_mates > 0:
+    perimeter_no_corner_mates = sum(
+        c for sq, c in square_counts.items()
+        if (sq[0] in {"a", "h"} or sq[1] in {"1", "8"}) and sq not in CORNERS
+    )
+    if perimeter_no_corner_mates > 0 and perimeter_no_corner_mates / total >= 0.25:
         badges.append({
-            "name": "Lives On The Edge",
-            "emoji": "🏰",
-            "description": "Most players get checkmated on their castled square. You get mated in the center. Dying on the edge, literally."
+            "name": "Wallflower",
+            "emoji": "🧍",
+            "description": "You tend to get mated on the side of the board. Get movin'!"
+        })
+
+    starting_square_mates = sum(c for sq, c in square_counts.items() if sq in UNCASTLED_KING_SQUARES)
+    if starting_square_mates > 0:
+        badges.append({
+            "name": "Never Left Home",
+            "emoji": "🛏️",
+            "description": "You got mated on your starting square. You never even left home."
+        })
+
+    castled_combined_mates = sum(c for sq, c in square_counts.items() if sq in CASTLED_SQUARES)
+    if castled_combined_mates / total >= 0.5:
+        badges.append({
+            "name": "No Surprises Here",
+            "emoji": "📖",
+            "description": "Most of your mates happen on your castled square. Completely normal. Almost suspiciously so."
         })
 
     kingside_mates = sum(c for f, c in file_counts.items() if f in KINGSIDE_FILES)
@@ -124,12 +142,83 @@ def determine_badges(parsed_games, total_games_checked):
     return badges
 
 
-def generate_share_text(username, total_games, total_games_checked, badges, top_square=None, url="chess-mate-analysis.onrender.com"):
+OPENING_PUN_BADGES = {
+    "Sicilian Defense": {
+        "name": "Sicilian Offense",
+        "emoji": "⚔️",
+        "description": "You've delivered checkmate in the Sicilian Defense {count} times. Turns out you're actually playing offense."
+    },
+    "Caro-Kann Defense": {
+        "name": "Caro-Kann Cannon",
+        "emoji": "💣",
+        "description": "You've delivered checkmate in the Caro-Kann {count} times. Fire in the hole."
+    },
+    "Italian Game": {
+        "name": "Mamma Mia",
+        "emoji": "🍝",
+        "description": "You've delivered checkmate in the Italian Game {count} times. Mamma mia, that's a spicy mate-a."
+    },
+    "Scandinavian Defense": {
+        "name": "IKEA Disassembly",
+        "emoji": "🪑",
+        "description": "You disassembled the opponent with the Scandinavian Defense {count} times."
+    },
+    "French Defense": {
+        "name": "French Kiss (of Death)",
+        "emoji": "💋",
+        "description": "You've delivered checkmate in the French Defense {count} times. A kiss they won't forget."
+    },
+}
+
+
+def determine_delivered_badges(delivered_games):
+    """
+    Looks at games where the user delivered checkmate and awards
+    opening-specific pun badges and a rook-specific badge, each requiring
+    3+ occurrences to feel earned rather than a fluke.
+    """
+    if not delivered_games:
+        return []
+
+    opening_counts = Counter(g["opening"] for g in delivered_games)
+    piece_counts = Counter(g["mating_piece"] for g in delivered_games if g["mating_piece"])
+    badges = []
+
+    for raw_opening, count in opening_counts.items():
+        for known_opening, badge_info in OPENING_PUN_BADGES.items():
+            if raw_opening.startswith(known_opening) and count >= 3:
+                badges.append({
+                    "name": badge_info["name"],
+                    "emoji": badge_info["emoji"],
+                    "description": badge_info["description"].format(count=count)
+                })
+                break  # avoid double-matching the same game count under multiple keys
+
+    rook_symbols = {"r", "R"}
+    rook_mates_delivered = sum(c for p, c in piece_counts.items() if p in rook_symbols)
+    if rook_mates_delivered >= 3:
+        badges.append({
+            "name": "THE ROOOOOK",
+            "emoji": "♜",
+            "description": f"You've delivered checkmate with a rook {rook_mates_delivered} times. Levy would be proud."
+        })
+
+    return badges
+
+
+def generate_share_text(username, total_games, total_games_checked, badges, top_square=None, total_delivered=0, url="chess-mate-analysis.onrender.com"):
+    """
+    Generates a short, copy-pasteable text blurb summarizing a user's
+    checkmate profile, suitable for sharing on social media.
+    """
     lines = ["I ran the numbers on my own checkmates. Turns out I have a type."]
     lines.append(f"{total_games} checkmate loss{'es' if total_games != 1 else ''} in my last {total_games_checked} games.")
 
     if top_square:
         lines.append(f"My danger square: {top_square}.")
+
+    if total_delivered > 0:
+        lines.append(f"Also delivered {total_delivered} checkmate{'s' if total_delivered != 1 else ''} of my own.")
 
     if badges:
         badge_line = " ".join(f"{b['emoji']} {b['name']}" for b in badges)

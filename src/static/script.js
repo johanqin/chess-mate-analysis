@@ -154,28 +154,63 @@ async function loadPersonalAnalysis() {
  
     const data = await response.json();
  
-    if (data.total_games === 0) {
-        statusEl.textContent = `No checkmate losses found for "${username}" in their recent games. Lucky you!`;
+    const hasMatedData = data.total_games > 0;
+    const hasDeliveredData = data.delivered && data.delivered.total_delivered > 0;
+ 
+    if (!hasMatedData && !hasDeliveredData) {
+        statusEl.textContent = `No checkmates found for "${username}" in their recent games, in either direction.`;
         return;
     }
  
     statusEl.textContent = "";
-    containerEl.style.display = "flex";
-    captionEl.textContent = `${data.total_games} checkmate loss${data.total_games === 1 ? "" : "es"} found in your last ${data.total_games_checked} games. Numbers show raw counts, not percentages.`;
  
-    drawBoard("personalWhiteBoard", data.white, false, true);
-    drawBoard("personalBlackBoard", data.black, true, true);
-    drawLabels("personalWhiteRankLabels", "personalWhiteFileLabels", false);
-    drawLabels("personalBlackRankLabels", "personalBlackFileLabels", true);
+    if (hasMatedData) {
+        containerEl.style.display = "flex";
+        captionEl.textContent = `${data.total_games} checkmate loss${data.total_games === 1 ? "" : "es"} found in your last ${data.total_games_checked} games. Numbers show raw counts, not percentages.`;
  
-    // Render badges
-    if (data.badges && data.badges.length > 0) {
-        badgesEl.innerHTML = data.badges.map(badge => `
-            <div style="display: inline-block; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; padding: 10px 16px; margin: 6px; text-align: left; max-width: 260px;">
-                <div style="font-size: 15px; font-weight: bold;">${badge.emoji} ${badge.name}</div>
-                <div style="font-size: 12px; color: #aaa; margin-top: 4px;">${badge.description}</div>
-            </div>
-        `).join("");
+        drawBoard("personalWhiteBoard", data.white, false, true);
+        drawBoard("personalBlackBoard", data.black, true, true);
+        drawLabels("personalWhiteRankLabels", "personalWhiteFileLabels", false);
+        drawLabels("personalBlackRankLabels", "personalBlackFileLabels", true);
+ 
+        if (data.badges && data.badges.length > 0) {
+            badgesEl.innerHTML = data.badges.map(badge => `
+                <div style="display: inline-block; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; padding: 10px 16px; margin: 6px; text-align: left; max-width: 260px;">
+                    <div style="font-size: 15px; font-weight: bold;">${badge.emoji} ${badge.name}</div>
+                    <div style="font-size: 12px; color: #aaa; margin-top: 4px;">${badge.description}</div>
+                </div>
+            `).join("");
+        }
+    } else {
+        containerEl.style.display = "none";
+        captionEl.textContent = "No checkmate losses found in your recent games. Lucky you!";
+    }
+ 
+    const deliveredSectionEl = document.getElementById("deliveredSection");
+    const deliveredCaptionEl = document.getElementById("deliveredCaption");
+    const deliveredBadgesEl = document.getElementById("deliveredBadges");
+ 
+    if (hasDeliveredData) {
+        deliveredSectionEl.style.display = "block";
+        deliveredCaptionEl.textContent = `${data.delivered.total_delivered} checkmate${data.delivered.total_delivered === 1 ? "" : "s"} delivered by you, found in the same games.`;
+ 
+        drawBoard("deliveredWhiteBoard", data.delivered.white, false, true);
+        drawBoard("deliveredBlackBoard", data.delivered.black, true, true);
+        drawLabels("deliveredWhiteRankLabels", "deliveredWhiteFileLabels", false);
+        drawLabels("deliveredBlackRankLabels", "deliveredBlackFileLabels", true);
+ 
+        if (data.delivered_badges && data.delivered_badges.length > 0) {
+            deliveredBadgesEl.innerHTML = data.delivered_badges.map(badge => `
+                <div style="display: inline-block; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; padding: 10px 16px; margin: 6px; text-align: left; max-width: 260px;">
+                    <div style="font-size: 15px; font-weight: bold;">${badge.emoji} ${badge.name}</div>
+                    <div style="font-size: 12px; color: #aaa; margin-top: 4px;">${badge.description}</div>
+                </div>
+            `).join("");
+        } else {
+            deliveredBadgesEl.innerHTML = "";
+        }
+    } else {
+        deliveredSectionEl.style.display = "none";
     }
  
     // Show share button
@@ -185,33 +220,6 @@ async function loadPersonalAnalysis() {
     }
 }
  
-function copyShareText() {
-    const shareEl = document.getElementById("personalShare");
-    const text = shareEl.dataset.shareText;
-    if (!text) return;
- 
-    navigator.clipboard.writeText(text).then(() => {
-        const btn = document.getElementById("shareBtn");
-        const originalText = btn.textContent;
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = originalText; }, 2000);
-    });
-}
- 
-function copyShareText() {
-    const shareEl = document.getElementById("personalShare");
-    const text = shareEl.dataset.shareText;
-    if (!text) return;
- 
-    navigator.clipboard.writeText(text).then(() => {
-        const btn = document.getElementById("shareBtn");
-        const originalText = btn.textContent;
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = originalText; }, 2000);
-    });
-}
-
-
 function copyShareText() {
     const shareEl = document.getElementById("personalShare");
     const text = shareEl.dataset.shareText;

@@ -17,13 +17,14 @@ ARCHIVES_URL = "https://api.chess.com/pub/player/{username}/games/archives"
 MAX_MONTHS_TO_CHECK = 6
 
 
-def fetch_user_mate_games_chesscom(username, max_months=MAX_MONTHS_TO_CHECK):
+def fetch_user_games_chesscom(username, max_months=MAX_MONTHS_TO_CHECK):
     """
     Fetches recent games for a Chess.com user across their most recent
-    monthly archives, and returns only the ones where that user was
-    checkmated, parsed via the existing parse_game(). Mirrors the return
-    signature of fetch_user_mate_games() in lichess_fetch.py:
-    (list_of_parsed_mate_games, total_games_checked).
+    monthly archives and, in a single pass, splits checkmate games into:
+      - mated_games: games where this user was checkmated
+      - delivered_games: games where this user delivered the checkmate
+    Mirrors fetch_user_games() in lichess_fetch.py. Returns:
+        (mated_games, delivered_games, total_games_checked)
     """
     archives_response = requests.get(
         ARCHIVES_URL.format(username=username),
@@ -34,13 +35,14 @@ def fetch_user_mate_games_chesscom(username, max_months=MAX_MONTHS_TO_CHECK):
     archive_urls = archives_response.json().get("archives", [])
 
     if not archive_urls:
-        return [], 0
+        return [], [], 0
 
     # Most recent months first
     archive_urls = archive_urls[-max_months:]
     archive_urls.reverse()
 
-    results = []
+    mated_games = []
+    delivered_games = []
     total_games_checked = 0
     target = username.lower()
 
@@ -50,8 +52,7 @@ def fetch_user_mate_games_chesscom(username, max_months=MAX_MONTHS_TO_CHECK):
             pgn_response = requests.get(pgn_url, headers=HEADERS, timeout=30)
             pgn_response.raise_for_status()
         except requests.exceptions.RequestException:
-            # Skip a bad/missing month rather than failing the whole lookup
-            continue
+            continue  # skip a bad/missing month rather than failing the whole lookup
 
         pgn_stream = io.StringIO(pgn_response.text)
 
@@ -69,8 +70,12 @@ def fetch_user_mate_games_chesscom(username, max_months=MAX_MONTHS_TO_CHECK):
             black_name = game.headers.get("Black", "").lower()
 
             if parsed["mated_side"] == "White" and white_name == target:
-                results.append(parsed)
+                mated_games.append(parsed)
             elif parsed["mated_side"] == "Black" and black_name == target:
-                results.append(parsed)
+                mated_games.append(parsed)
+            elif parsed["mated_side"] == "White" and black_name == target:
+                delivered_games.append(parsed)
+            elif parsed["mated_side"] == "Black" and white_name == target:
+                delivered_games.append(parsed)
 
-    return results, total_games_checked
+    return mated_games, delivered_games, total_games_checked

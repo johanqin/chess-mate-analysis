@@ -3,9 +3,9 @@ import os
 import time
 import requests
 from flask import Flask, jsonify, render_template, request
-from lichess_fetch import fetch_user_mate_games, aggregate_personal_mate_squares
-from chesscom_fetch import fetch_user_mate_games_chesscom
-from badges import determine_badges, generate_share_text
+from lichess_fetch import fetch_user_games, aggregate_personal_mate_squares, aggregate_delivered_mate_squares
+from chesscom_fetch import fetch_user_games_chesscom
+from badges import determine_badges, determine_delivered_badges, generate_share_text
 
 # Simple in-memory cache: {username_lowercase: (timestamp, result_dict)}
 # Avoids re-fetching from Lichess every time the same user is looked up.
@@ -60,9 +60,9 @@ def personal_analysis(username):
  
     try:
         if platform == "lichess":
-            parsed_games, total_games_checked = fetch_user_mate_games(username, max_games=500)
+            mated_games, delivered_games, total_games_checked = fetch_user_games(username, max_games=500)
         else:
-            parsed_games, total_games_checked = fetch_user_mate_games_chesscom(username)
+            mated_games, delivered_games, total_games_checked = fetch_user_games_chesscom(username)
     except requests.exceptions.HTTPError as e:
         if e.response.status_code == 404:
             return jsonify({"error": "User not found"}), 404
@@ -70,18 +70,23 @@ def personal_analysis(username):
     except requests.exceptions.RequestException:
         return jsonify({"error": f"Could not reach {platform} API"}), 502
  
-    if not parsed_games:
+    if not mated_games and not delivered_games:
         result = {
             "white": {},
             "black": {},
             "total_games": 0,
             "total_games_checked": total_games_checked,
             "badges": [],
+            "delivered": {"white": {}, "black": {}, "total_delivered": 0},
+            "delivered_badges": [],
             "share_text": None,
         }
     else:
-        result = aggregate_personal_mate_squares(parsed_games, total_games_checked)
-        badges = determine_badges(parsed_games, total_games_checked)
+        result = aggregate_personal_mate_squares(mated_games, total_games_checked)
+        badges = determine_badges(mated_games, total_games_checked)
+ 
+        delivered_result = aggregate_delivered_mate_squares(delivered_games)
+        delivered_badges = determine_delivered_badges(delivered_games)
  
         all_squares = {**result["white"], **result["black"]}
         top_square = max(all_squares, key=all_squares.get) if all_squares else None
@@ -90,11 +95,14 @@ def personal_analysis(username):
             username=username,
             total_games=result["total_games"],
             total_games_checked=total_games_checked,
-            badges=badges,
+            badges=badges + delivered_badges,
             top_square=top_square,
+            total_delivered=delivered_result["total_delivered"],
         )
  
         result["badges"] = badges
+        result["delivered"] = delivered_result
+        result["delivered_badges"] = delivered_badges
         result["share_text"] = share_text
  
     PERSONAL_ANALYSIS_CACHE[cache_key] = (time.time(), result)

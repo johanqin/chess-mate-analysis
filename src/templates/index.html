@@ -13,7 +13,7 @@
     <meta name="twitter:title" content="Chess Mate Square Analyzer">
     <meta name="twitter:description" content="See exactly where kings get mated across 1.5 million real games.">
     <meta name="twitter:image" content="https://chess-mate-analysis.onrender.com/static/preview.png">
-    
+
     <style>
         body {
             background: #1a1a1a;
@@ -178,13 +178,42 @@
     <p style="text-align: center; font-size: 12px; color: #666; margin-top: 12px;" id="personalCaption"></p>
     <div id="personalBadges" style="margin-top: 20px;"></div>
  
-    <div id="personalShare" style="display: none; margin-top: 20px;">
+    <div id="deliveredSection" style="display: none; margin-top: 50px; padding-top: 30px; border-top: 1px solid #333;">
+        <h3>Checkmates You've Delivered</h3>
+        <p id="deliveredCaption" style="color: #aaa; font-size: 13px;"></p>
+
+        <div class="boards" id="deliveredBoardsContainer">
+            <div class="board-wrapper">
+                <h4>Delivered As White</h4>
+                <div class="board-with-labels">
+                    <div class="board-row">
+                        <div class="rank-labels" id="deliveredWhiteRankLabels"></div>
+                        <div class="board" id="deliveredWhiteBoard"></div>
+                    </div>
+                    <div class="file-labels" id="deliveredWhiteFileLabels"></div>
+                </div>
+            </div>
+            <div class="board-wrapper">
+                <h4>Delivered As Black</h4>
+                <div class="board-with-labels">
+                    <div class="board-row">
+                        <div class="rank-labels" id="deliveredBlackRankLabels"></div>
+                        <div class="board" id="deliveredBlackBoard"></div>
+                    </div>
+                    <div class="file-labels" id="deliveredBlackFileLabels"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="deliveredBadges" style="margin-top: 20px;"></div>
+    </div>
+        <div id="personalShare" style="display: none; margin-top: 20px;">
         <button id="shareBtn" onclick="copyShareText()" style="font-size: 15px; padding: 10px 20px; cursor: pointer; background: #2a2a2a; color: white; border: 1px solid #555; border-radius: 6px;">
             📋 Copy Shareable Result
         </button>
     </div>
 </div>
-    <script src="/static/script.js?v=4"></script>
+    <script src="/static/script.js?v=5"></script>
     <div style="text-align: center; color: #666; font-size: 12px; padding: 20px; margin-top: 20px;">
         Built by <a href="https://lichess.org/@/TheMarginalEye" target="_blank" style="color: #888; text-decoration: none;">Johan Qin</a> · 
         <a href="https://github.com/johanqin/chess-mate-analysis" target="_blank" style="color: #888; text-decoration: none;">GitHub</a> · 
