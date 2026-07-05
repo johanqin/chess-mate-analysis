@@ -167,7 +167,7 @@ async function loadPersonalAnalysis() {
  
     if (hasMatedData) {
         containerEl.style.display = "flex";
-        captionEl.textContent = `${data.total_games} checkmate loss${data.total_games === 1 ? "" : "es"} found in your last ${data.total_games_checked} games. Numbers show raw counts, not percentages.`;
+        captionEl.textContent = `${data.total_games} checkmate loss${data.total_games === 1 ? "" : "es"} found in the same games.`;
  
         drawBoard("personalWhiteBoard", data.white, false, true);
         drawBoard("personalBlackBoard", data.black, true, true);
@@ -175,7 +175,7 @@ async function loadPersonalAnalysis() {
         drawLabels("personalBlackRankLabels", "personalBlackFileLabels", true);
  
         if (data.badges && data.badges.length > 0) {
-            badgesEl.innerHTML = data.badges.map(badge => `
+            badgesEl.innerHTML = data.badges.slice(0, 5).map(badge => `
                 <div style="display: inline-block; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; padding: 10px 16px; margin: 6px; text-align: left; max-width: 260px;">
                     <div style="font-size: 15px; font-weight: bold;">${badge.emoji} ${badge.name}</div>
                     <div style="font-size: 12px; color: #aaa; margin-top: 4px;">${badge.description}</div>
@@ -193,7 +193,7 @@ async function loadPersonalAnalysis() {
  
     if (hasDeliveredData) {
         deliveredSectionEl.style.display = "block";
-        deliveredCaptionEl.textContent = `${data.delivered.total_delivered} checkmate${data.delivered.total_delivered === 1 ? "" : "s"} delivered by you, found in the same games.`;
+        deliveredCaptionEl.textContent = `${data.delivered.total_delivered} checkmate${data.delivered.total_delivered === 1 ? "" : "s"} delivered out of ${data.total_games_checked} games checked.`;
  
         drawBoard("deliveredWhiteBoard", data.delivered.white, false, true);
         drawBoard("deliveredBlackBoard", data.delivered.black, true, true);
@@ -201,7 +201,7 @@ async function loadPersonalAnalysis() {
         drawLabels("deliveredBlackRankLabels", "deliveredBlackFileLabels", true);
  
         if (data.delivered_badges && data.delivered_badges.length > 0) {
-            deliveredBadgesEl.innerHTML = data.delivered_badges.map(badge => `
+            deliveredBadgesEl.innerHTML = data.delivered_badges.slice(0,5).map(badge => `
                 <div style="display: inline-block; background: #2a2a2a; border: 1px solid #444; border-radius: 8px; padding: 10px 16px; margin: 6px; text-align: left; max-width: 260px;">
                     <div style="font-size: 15px; font-weight: bold;">${badge.emoji} ${badge.name}</div>
                     <div style="font-size: 12px; color: #aaa; margin-top: 4px;">${badge.description}</div>

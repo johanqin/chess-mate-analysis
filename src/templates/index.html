@@ -136,7 +136,7 @@
     Percentages show share of checkmates for each color in a specific opening. Squares below 2% are hidden for clarity.
 </p>
 <div style="margin-top: 60px; padding-top: 40px; border-top: 1px solid #333;">
-    <h2>Where Do YOU Get Checkmated?</h2>
+    <h2>Your Checkmate Profile</h2>
     <p class="subtitle">Enter your username to see your own checkmate history</p>
 
     <div style="margin-bottom: 10px;">
@@ -153,34 +153,8 @@
 
     <p id="personalStatus" style="color: #aaa; font-size: 14px;"></p>
 
-    <div class="boards" id="personalBoardsContainer" style="display: none;">
-        <div class="board-wrapper">
-            <h3>Where You Get Checkmated (as White)</h3>
-            <div class="board-with-labels">
-                <div class="board-row">
-                    <div class="rank-labels" id="personalWhiteRankLabels"></div>
-                    <div class="board" id="personalWhiteBoard"></div>
-                </div>
-                <div class="file-labels" id="personalWhiteFileLabels"></div>
-            </div>
-        </div>
-        <div class="board-wrapper">
-            <h3>Where You Get Checkmated (as Black)</h3>
-            <div class="board-with-labels">
-                <div class="board-row">
-                    <div class="rank-labels" id="personalBlackRankLabels"></div>
-                    <div class="board" id="personalBlackBoard"></div>
-                </div>
-                <div class="file-labels" id="personalBlackFileLabels"></div>
-            </div>
-        </div>
-    </div>
-    <p style="text-align: center; font-size: 12px; color: #666; margin-top: 12px;" id="personalCaption"></p>
-    <div id="personalBadges" style="margin-top: 20px;"></div>
- 
-    <div id="deliveredSection" style="display: none; margin-top: 50px; padding-top: 30px; border-top: 1px solid #333;">
+    <div id="deliveredSection" style="display: none; margin-top: 30px;">
         <h3>Checkmates You've Delivered</h3>
-        <p id="deliveredCaption" style="color: #aaa; font-size: 13px;"></p>
 
         <div class="boards" id="deliveredBoardsContainer">
             <div class="board-wrapper">
@@ -205,9 +179,36 @@
             </div>
         </div>
 
+        <p id="deliveredCaption" style="color: #aaa; font-size: 13px; text-align: center; margin-top: 12px;"></p>
         <div id="deliveredBadges" style="margin-top: 20px;"></div>
     </div>
-        <div id="personalShare" style="display: none; margin-top: 20px;">
+
+    <div class="boards" id="personalBoardsContainer" style="display: none; margin-top: 50px; padding-top: 30px; border-top: 1px solid #333;">
+        <div class="board-wrapper">
+            <h3>Where You've Been Checkmated (as White)</h3>
+            <div class="board-with-labels">
+                <div class="board-row">
+                    <div class="rank-labels" id="personalWhiteRankLabels"></div>
+                    <div class="board" id="personalWhiteBoard"></div>
+                </div>
+                <div class="file-labels" id="personalWhiteFileLabels"></div>
+            </div>
+        </div>
+        <div class="board-wrapper">
+            <h3>Where You've Been Checkmated (as Black)</h3>
+            <div class="board-with-labels">
+                <div class="board-row">
+                    <div class="rank-labels" id="personalBlackRankLabels"></div>
+                    <div class="board" id="personalBlackBoard"></div>
+                </div>
+                <div class="file-labels" id="personalBlackFileLabels"></div>
+            </div>
+        </div>
+    </div>
+    <p style="text-align: center; font-size: 13px; color: #aaa; margin-top: 12px;" id="personalCaption"></p>
+    <div id="personalBadges" style="margin-top: 20px;"></div>
+
+    <div id="personalShare" style="display: none; margin-top: 20px;">
         <button id="shareBtn" onclick="copyShareText()" style="font-size: 15px; padding: 10px 20px; cursor: pointer; background: #2a2a2a; color: white; border: 1px solid #555; border-radius: 6px;">
             📋 Copy Shareable Result
         </button>

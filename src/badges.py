@@ -8,6 +8,71 @@ UNCASTLED_KING_SQUARES = {"e1", "e8"}
 
 DATASET_TOP_SQUARES = {"White": "g1", "Black": "g8"}
 
+# Checkmate Quadrant thresholds
+CONCENTRATION_THRESHOLD = 0.42  # top-3-squares share >= this = "concentrated"
+QUADRANT_MIN_GAMES = 20  # minimum games required on EACH axis before assigning a quadrant
+
+QUADRANT_NAMES = {
+    ("concentrated", "concentrated"): "Club Player",
+    ("concentrated", "chaotic"): "Calculated Risk-Taker",
+    ("chaotic", "concentrated"): "The Talent",
+    ("chaotic", "chaotic"): "Anyone's Game",
+}
+
+
+def calculate_concentration(square_counts):
+    """
+    Returns the share of total games accounted for by the top 3 most
+    common squares, as a float between 0 and 1. Returns None if there's
+    no data at all.
+    """
+    total = sum(square_counts.values())
+    if total == 0:
+        return None
+    top3 = sorted(square_counts.values(), reverse=True)[:3]
+    return sum(top3) / total
+
+
+def determine_checkmate_quadrant(white_mated, black_mated, white_delivered, black_delivered):
+    """
+    Computes a player's position on the Checkmate Quadrant:
+      X-axis: Death Pattern (concentration of their own checkmate losses)
+      Y-axis: Kill Pattern (concentration of checkmates they've delivered)
+
+    Returns a dict with the quadrant name and both scores, or a dict with
+    "insufficient_data": True if either axis doesn't meet QUADRANT_MIN_GAMES.
+    """
+    total_mated = sum(white_mated.values()) + sum(black_mated.values())
+    total_delivered = sum(white_delivered.values()) + sum(black_delivered.values())
+
+    if total_mated < QUADRANT_MIN_GAMES or total_delivered < QUADRANT_MIN_GAMES:
+        return {
+            "insufficient_data": True,
+            "mated_games": total_mated,
+            "delivered_games": total_delivered,
+            "min_required": QUADRANT_MIN_GAMES,
+        }
+
+    combined_mated = Counter(white_mated) + Counter(black_mated)
+    combined_delivered = Counter(white_delivered) + Counter(black_delivered)
+
+    death_score = calculate_concentration(combined_mated)
+    kill_score = calculate_concentration(combined_delivered)
+
+    death_type = "concentrated" if death_score >= CONCENTRATION_THRESHOLD else "chaotic"
+    kill_type = "concentrated" if kill_score >= CONCENTRATION_THRESHOLD else "chaotic"
+
+    quadrant_name = QUADRANT_NAMES[(death_type, kill_type)]
+
+    return {
+        "insufficient_data": False,
+        "quadrant_name": quadrant_name,
+        "death_score": round(death_score * 100, 1),
+        "kill_score": round(kill_score * 100, 1),
+        "death_type": death_type,
+        "kill_type": kill_type,
+    }
+
 
 def determine_badges(parsed_games, total_games_checked):
     if not parsed_games:
@@ -139,6 +204,25 @@ def determine_badges(parsed_games, total_games_checked):
             "description": "Your most common mate square isn't the one everyone else gets mated on. You're built different."
         })
 
+    # --- Material advantage at time of mate ---
+    # material_diff is always from White's perspective. Flip sign if the
+    # user was playing Black, so a positive number always means "the user
+    # had more material" regardless of which side they played.
+    material_advantage_mates = 0
+    for g in parsed_games:
+        if g.get("material_diff") is None:
+            continue
+        user_material = g["material_diff"] if g["mated_side"] == "White" else -g["material_diff"]
+        if user_material >= 5:
+            material_advantage_mates += 1
+
+    if material_advantage_mates > 0:
+        badges.append({
+            "name": "Piece Up, Still Down",
+            "emoji": "🤡",
+            "description": f"You've been mated {material_advantage_mates} time{'s' if material_advantage_mates != 1 else ''} while up significant material. Being ahead doesn't mean being safe."
+        })
+
     return badges
 
 
@@ -201,6 +285,99 @@ def determine_delivered_badges(delivered_games):
             "name": "THE ROOOOOK",
             "emoji": "♜",
             "description": f"You've delivered checkmate with a rook {rook_mates_delivered} times. Levy would be proud."
+        })
+
+    # --- Flipped versions of the victim-side square/pattern badges ---
+    total = len(delivered_games)
+    square_counts = Counter(g["mate_square"] for g in delivered_games)
+    file_counts = Counter(g["mate_square"][0] for g in delivered_games)
+
+    corner_delivered = sum(c for sq, c in square_counts.items() if sq in CORNERS)
+    if corner_delivered >= 5:
+        badges.append({
+            "name": "Cornered 'Em",
+            "emoji": "📐",
+            "description": f"Delivered checkmate in a corner {corner_delivered} times. You hunt in tight spaces."
+        })
+
+    perimeter_no_corner_delivered = sum(
+        c for sq, c in square_counts.items()
+        if (sq[0] in {"a", "h"} or sq[1] in {"1", "8"}) and sq not in CORNERS
+    )
+    if perimeter_no_corner_delivered > 0 and perimeter_no_corner_delivered / total >= 0.25:
+        badges.append({
+            "name": "Wall Basher",
+            "emoji": "🧱",
+            "description": "You tend to deliver checkmate on the side of the board. Efficient, if unconventional."
+        })
+
+    starting_square_delivered = sum(c for sq, c in square_counts.items() if sq in UNCASTLED_KING_SQUARES)
+    if starting_square_delivered > 0:
+        badges.append({
+            "name": "Home Invasion",
+            "emoji": "🚪",
+            "description": "You've delivered checkmate on your opponent's starting square. They never even left."
+        })
+
+    top_square, top_count = square_counts.most_common(1)[0]
+    top_share = top_count / total
+    if len(square_counts) >= 8 and top_share < 0.15:
+        badges.append({
+            "name": "Agent of Chaos",
+            "emoji": "🌀",
+            "description": f"Delivered checkmate across {len(square_counts)} different squares. Unpredictable, and proud of it."
+        })
+    elif top_share >= 0.5:
+        badges.append({
+            "name": "Signature Move",
+            "emoji": "🔁",
+            "description": f"{round(top_share*100)}% of your delivered mates land on {top_square}. That's basically your finishing move."
+        })
+
+    castled_combined_delivered = sum(c for sq, c in square_counts.items() if sq in CASTLED_SQUARES)
+    if castled_combined_delivered / total >= 0.5:
+        badges.append({
+            "name": "Classic",
+            "emoji": "📖",
+            "description": "Most of your delivered mates land on your opponent's castled square. Textbook execution."
+        })
+
+    queen_symbols = {"q", "Q"}
+    queen_delivered = sum(c for p, c in piece_counts.items() if p in queen_symbols)
+    if queen_delivered / total >= 0.8:
+        badges.append({
+            "name": "The Queenslayer",
+            "emoji": "👑",
+            "description": f"You deliver checkmate with your queen {round(queen_delivered/total*100)}% of the time. She came, she saw, she conquered — for you."
+        })
+
+    # --- Material advantage/disadvantage on delivered mates ---
+    # material_diff is White's perspective. The user is whichever side did
+    # NOT get mated in a delivered_games entry.
+    sacrifice_mates = 0
+    cleanup_mates = 0
+    for g in delivered_games:
+        if g.get("material_diff") is None:
+            continue
+        user_side = "Black" if g["mated_side"] == "White" else "White"
+        user_material = g["material_diff"] if user_side == "White" else -g["material_diff"]
+        if user_material <= -5:
+            sacrifice_mates += 1
+        elif user_material >= 5:
+            cleanup_mates += 1
+
+    if sacrifice_mates >= 3:
+        badges.append({
+            "name": "All In",
+            "emoji": "🎲",
+            "description": f"You've delivered checkmate {sacrifice_mates} times while significantly down material. High risk, high reward."
+        })
+
+    if cleanup_mates >= 3:
+        badges.append({
+            "name": "The Cleanup",
+            "emoji": "🧹",
+            "description": f"You've delivered checkmate {cleanup_mates} times while already way ahead on material. Clean, efficient, no drama."
         })
 
     return badges

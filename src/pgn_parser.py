@@ -3,6 +3,29 @@ import chess
 import zstandard as zstd
 import io
 
+PIECE_VALUES = {
+    chess.PAWN: 1,
+    chess.KNIGHT: 3,
+    chess.BISHOP: 3,
+    chess.ROOK: 5,
+    chess.QUEEN: 9,
+    chess.KING: 0,
+}
+
+
+def calculate_material_diff(board):
+    """
+    Returns material balance from White's perspective at the given board
+    position: positive means White has more material, negative means Black
+    does. King is worth 0 since both sides always have exactly one.
+    """
+    diff = 0
+    for piece in board.piece_map().values():
+        value = PIECE_VALUES[piece.piece_type]
+        diff += value if piece.color == chess.WHITE else -value
+    return diff
+
+
 def parse_game(game):
     headers = game.headers
     result = headers.get("Result", "*")
@@ -22,6 +45,7 @@ def parse_game(game):
     mating_piece = board.piece_at(last_move.to_square)
     mating_piece_type = mating_piece.symbol() if mating_piece else None
     move_count = game.end().ply() // 2
+    material_diff = calculate_material_diff(board)  # positive = White ahead, at time of mate
     return {
         "opening": opening,
         "eco": eco,
@@ -34,6 +58,7 @@ def parse_game(game):
         "time_control": time_control,
         "mating_piece": mating_piece_type,
         "mate_type": None,
+        "material_diff": material_diff,
     }
 
 
