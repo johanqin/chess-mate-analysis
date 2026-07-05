@@ -90,10 +90,12 @@ def personal_analysis(username):
         delivered_badges = determine_delivered_badges(delivered_games)
 
         all_badge_names = [b["name"] for b in badges] + [b["name"] for b in delivered_badges]
+        print(f"[RARITY] Attempting to record {len(all_badge_names)} badges: {all_badge_names}")
         try:
             record_lookup(all_badge_names)
+            print("[RARITY] record_lookup succeeded")
         except Exception as e:
-            print(f"Rarity tracking failed (non-fatal): {e}")
+            print(f"[RARITY] record_lookup FAILED: {e}")
  
         all_squares = {**result["white"], **result["black"]}
         top_square = max(all_squares, key=all_squares.get) if all_squares else None

@@ -144,12 +144,13 @@ async function loadPersonalAnalysis() {
     }
  
     if (!response.ok) {
-        if (response.status === 404) {
-            statusEl.textContent = `Couldn't find a Lichess user named "${username}".`;
-        } else {
-            statusEl.textContent = "Lichess API is having issues right now. Try again in a moment.";
-        }
-        return;
+    const platformLabel = platform === "chesscom" ? "Chess.com" : "Lichess";
+    if (response.status === 404) {
+        statusEl.textContent = `Couldn't find a ${platformLabel} user named "${username}".`;
+    } else {
+        statusEl.textContent = `${platformLabel} API is having issues right now. Try again in a moment.`;
+    }
+    return;
     }
  
     const data = await response.json();
