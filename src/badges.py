@@ -74,6 +74,73 @@ def determine_checkmate_quadrant(white_mated, black_mated, white_delivered, blac
     }
 
 
+# --- Trait Stack building blocks (not yet displayed anywhere -- see vision doc) ---
+
+def calculate_piece_signature(parsed_games):
+    """
+    Scores the Bishop vs Knight dichotomy for a set of games (either mated
+    or delivered games work the same way). Returns a dict with:
+      - score: -1.0 (all Knight) to +1.0 (all Bishop), or None if there's
+        no Bishop/Knight data to work with (e.g. only queen/rook mates)
+      - bishop_count, knight_count, total_minor_piece_mates
+    Queen/Rook/Pawn mates are ignored entirely for this specific signature --
+    it only measures the balance WITHIN minor piece mates.
+    """
+    bishop_symbols = {"b", "B"}
+    knight_symbols = {"n", "N"}
+
+    piece_counts = Counter(g["mating_piece"] for g in parsed_games if g.get("mating_piece"))
+    bishop_count = sum(c for p, c in piece_counts.items() if p in bishop_symbols)
+    knight_count = sum(c for p, c in piece_counts.items() if p in knight_symbols)
+    total_minor = bishop_count + knight_count
+
+    if total_minor == 0:
+        return {
+            "score": None,
+            "bishop_count": 0,
+            "knight_count": 0,
+            "total_minor_piece_mates": 0,
+        }
+
+    score = (bishop_count - knight_count) / total_minor
+    return {
+        "score": round(score, 2),
+        "bishop_count": bishop_count,
+        "knight_count": knight_count,
+        "total_minor_piece_mates": total_minor,
+    }
+
+
+def calculate_board_region_signature(square_counts):
+    """
+    Scores the Kingside vs Queenside dichotomy for a single square-count
+    dict (e.g. combined white+black mated squares, or combined delivered
+    squares). Returns a dict with:
+      - score: -1.0 (all queenside) to +1.0 (all kingside), or None if
+        there's no data at all
+      - kingside_count, queenside_count, total
+    """
+    kingside_count = sum(c for sq, c in square_counts.items() if sq[0] in KINGSIDE_FILES)
+    queenside_count = sum(c for sq, c in square_counts.items() if sq[0] in QUEENSIDE_FILES)
+    total = kingside_count + queenside_count
+
+    if total == 0:
+        return {
+            "score": None,
+            "kingside_count": 0,
+            "queenside_count": 0,
+            "total": 0,
+        }
+
+    score = (kingside_count - queenside_count) / total
+    return {
+        "score": round(score, 2),
+        "kingside_count": kingside_count,
+        "queenside_count": queenside_count,
+        "total": total,
+    }
+
+
 def determine_badges(parsed_games, total_games_checked):
     if not parsed_games:
         return []
@@ -221,6 +288,32 @@ def determine_badges(parsed_games, total_games_checked):
             "name": "Piece Up, Still Down",
             "emoji": "🤡",
             "description": f"You've been mated {material_advantage_mates} time{'s' if material_advantage_mates != 1 else ''} while up significant material. Being ahead doesn't mean being safe."
+        })
+
+    # --- Piece count remaining at time of mate ---
+    endgame_mates = sum(1 for g in parsed_games if g.get("piece_count_at_mate") is not None and g["piece_count_at_mate"] <= 6)
+    middlegame_mates = sum(1 for g in parsed_games if g.get("piece_count_at_mate") is not None and g["piece_count_at_mate"] >= 20)
+
+    if endgame_mates >= 3:
+        badges.append({
+            "name": "Endgame Grinder",
+            "emoji": "⏳",
+            "description": f"Mated {endgame_mates} times in a nearly empty endgame. You held on long enough to get ground down."
+        })
+
+    if middlegame_mates >= 3:
+        badges.append({
+            "name": "Middlegame Massacre",
+            "emoji": "💥",
+            "description": f"Mated {middlegame_mates} times with most of the pieces still on the board. Fast, brutal, over before it settled down."
+        })
+
+    # --- All 64 squares covered (extremely rare) ---
+    if len(square_counts) >= 64:
+        badges.append({
+            "name": "The Cartographer",
+            "emoji": "🗺️",
+            "description": "You've been checkmated on every single square on the board. There is nowhere left to hide, because you've already been everywhere."
         })
 
     return badges
@@ -378,6 +471,64 @@ def determine_delivered_badges(delivered_games):
             "name": "The Cleanup",
             "emoji": "🧹",
             "description": f"You've delivered checkmate {cleanup_mates} times while already way ahead on material. Clean, efficient, no drama."
+        })
+
+    underpromoted_mates = sum(1 for g in delivered_games if g.get("underpromoted_mate"))
+    if underpromoted_mates > 0:
+        badges.append({
+            "name": "The Disrespect",
+            "emoji": "👎",
+            "description": f"You've delivered checkmate {underpromoted_mates} time{'s' if underpromoted_mates != 1 else ''} with a piece you deliberately didn't promote to a queen. You didn't need one."
+        })
+
+    # --- Piece count remaining at time of delivered mate ---
+    endgame_delivered = sum(1 for g in delivered_games if g.get("piece_count_at_mate") is not None and g["piece_count_at_mate"] <= 6)
+    middlegame_delivered = sum(1 for g in delivered_games if g.get("piece_count_at_mate") is not None and g["piece_count_at_mate"] >= 20)
+
+    if endgame_delivered >= 3:
+        badges.append({
+            "name": "Endgame Grinder",
+            "emoji": "⏳",
+            "description": f"Delivered checkmate {endgame_delivered} times in a nearly empty endgame. Patient, methodical, relentless."
+        })
+
+    if middlegame_delivered >= 3:
+        badges.append({
+            "name": "Middlegame Massacre",
+            "emoji": "💥",
+            "description": f"Delivered checkmate {middlegame_delivered} times with most of the pieces still on the board. You don't wait around."
+        })
+
+    # --- En passant used in a game you won by checkmate ---
+    en_passant_wins = sum(1 for g in delivered_games if g.get("en_passant_used"))
+    if en_passant_wins > 0:
+        badges.append({
+            "name": "I Know The Rules",
+            "emoji": "📜",
+            "description": f"En passant was played in {en_passant_wins} of your checkmate wins. Most players forget this rule exists. You don't."
+        })
+
+    # --- Queenside castling (rare, statistically) ---
+    queenside_castle_delivered = 0
+    for g in delivered_games:
+        user_side = "Black" if g["mated_side"] == "White" else "White"
+        user_castled_side = g.get("white_castled_side") if user_side == "White" else g.get("black_castled_side")
+        if user_castled_side == "queenside":
+            queenside_castle_delivered += 1
+
+    if queenside_castle_delivered >= 2:
+        badges.append({
+            "name": "The Minority",
+            "emoji": "♛",
+            "description": f"You castled queenside in {queenside_castle_delivered} of your checkmate wins. Most players never leave the kingside."
+        })
+
+    # --- All 64 squares covered (extremely rare) ---
+    if len(square_counts) >= 64:
+        badges.append({
+            "name": "The Cartographer",
+            "emoji": "🗺️",
+            "description": "You've delivered checkmate on every single square on the board. Total domination, corner to corner."
         })
 
     return badges

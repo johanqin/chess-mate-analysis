@@ -13,6 +13,40 @@ PIECE_VALUES = {
 }
 
 
+def detect_underpromoted_mate(game, mating_side_color, mate_square):
+    """
+    Walks through the game move by move, tracking any piece that was
+    created via underpromotion (promoted to Knight, Bishop, or Rook,
+    not Queen). If one of those tracked pieces is still alive and is
+    the exact piece delivering checkmate, returns True.
+
+    This tracks piece IDENTITY across moves (not just "did an
+    underpromotion happen somewhere in this game"), since the piece may
+    move several times between promoting and delivering mate.
+    """
+    board = game.board()
+    tracked_squares = set()  # squares currently occupied by an underpromoted piece
+
+    for move in game.mainline_moves():
+        # If a tracked piece is being captured, stop tracking it
+        if move.to_square in tracked_squares and board.is_capture(move):
+            tracked_squares.discard(move.to_square)
+
+        # If a tracked piece is moving, update its tracked square
+        if move.from_square in tracked_squares:
+            tracked_squares.discard(move.from_square)
+            tracked_squares.add(move.to_square)
+
+        # If this move IS an underpromotion, start tracking the new piece
+        if move.promotion is not None and move.promotion != chess.QUEEN:
+            tracked_squares.add(move.to_square)
+
+        board.push(move)
+
+    return mate_square in tracked_squares and board.piece_at(mate_square) is not None \
+        and board.piece_at(mate_square).color == mating_side_color
+
+
 def calculate_material_diff(board):
     """
     Returns material balance from White's perspective at the given board
@@ -46,6 +80,8 @@ def parse_game(game):
     mating_piece_type = mating_piece.symbol() if mating_piece else None
     move_count = game.end().ply() // 2
     material_diff = calculate_material_diff(board)  # positive = White ahead, at time of mate
+    mating_side_color = chess.WHITE if mated_side == "Black" else chess.BLACK
+    underpromoted_mate = detect_underpromoted_mate(game, mating_side_color, last_move.to_square)
     return {
         "opening": opening,
         "eco": eco,
@@ -59,6 +95,7 @@ def parse_game(game):
         "mating_piece": mating_piece_type,
         "mate_type": None,
         "material_diff": material_diff,
+        "underpromoted_mate": underpromoted_mate,
     }
 
 
