@@ -76,6 +76,8 @@ python3 src/app.py
 5. The result is cached for 30 minutes.
 
 ## How I built it
+Built with AI coding tools; I designed the analysis, checked results against the raw data, and wrote the findings.
+
 - **Python and Flask** for the web app and JSON API
 - **python-chess** to read PGN, replay games and detect the mate square, mating piece, material difference, en passant, castling side and underpromoted mates
 - **SQLite** to store the 1.5M parsed checkmate games locally, with **zstandard** to stream compressed Lichess dumps without unpacking them
