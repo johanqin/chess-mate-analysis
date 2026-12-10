@@ -22,7 +22,10 @@ def fetch_user_games(username, max_games=500):
         "clocks": "false",
         "evals": "false",
     }
-    headers = {"Accept": "application/x-chess-pgn"}
+    headers = {
+        "Accept": "application/x-chess-pgn",
+        "User-Agent": "ChessMateAnalyzer/1.0 (https://github.com/johanqin/chess-mate-analysis)",
+    }
 
     response = requests.get(
         LICHESS_API_URL.format(username=username),

@@ -65,6 +65,7 @@ def personal_analysis(username):
         else:
             mated_games, delivered_games, total_games_checked = fetch_user_games_chesscom(username)
     except requests.exceptions.HTTPError as e:
+        print(f"[FETCH] {platform} lookup for {username!r} failed: HTTP {e.response.status_code} from {e.response.url}")
         if e.response.status_code == 404:
             return jsonify({"error": "User not found"}), 404
         return jsonify({"error": f"{platform} API error"}), 502
